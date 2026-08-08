@@ -6,7 +6,6 @@ import re
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
-from sklearn.linear_model import LinearRegression
 
 from co2_analysis.exploratory import correlation_matrix
 from co2_analysis.models import FEATURES, TARGET
@@ -51,25 +50,15 @@ def _original_residual_plot(
     _save(figure, output_path)
 
 
-def _fuel_type_regression_plot(
-    df: pd.DataFrame, feature: str, output_path: Path
-) -> None:
+def _fuel_type_regression_plot(feature_results: dict[str, dict], feature: str, output_path: Path) -> None:
     """Recreate the notebook's E-versus-other fitted-line plot."""
-    first_group = df[df["Fuel Type"] == "E"]
-    second_group = df[df["Fuel Type"].isin(["Z", "D", "X", "N"])]
-    if first_group.empty or second_group.empty:
-        return
-
     figure, axis = plt.subplots()
-    for group, color, label in (
-        (first_group, "blue", "(1)"),
-        (second_group, "red", "(2)"),
+    for result, color, label in (
+        (feature_results["E"], "blue", "(1)"),
+        (feature_results["non_E"], "red", "(2)"),
     ):
-        values = group[[feature]]
-        response = group[TARGET]
-        model = LinearRegression().fit(values, response)
-        axis.scatter(values, response, color=color, label=label)
-        axis.plot(values.values, model.predict(values), color="black", lw=2)
+        axis.scatter(result["x"], result["y"], color=color, label=label)
+        axis.plot(result["x"].values, result["y_pred"], color="black", lw=2)
     axis.set_xlabel(feature)
     axis.set_ylabel(TARGET)
     axis.legend(loc="upper left")
@@ -115,25 +104,17 @@ def _fuel_type_scatter_plot(
 
 
 def _fuel_type_residual_plot(
-    df: pd.DataFrame, feature: str, output_path: Path
+    feature_results: dict[str, dict], output_path: Path
 ) -> None:
     """Recreate the notebook's E-versus-other residual plot family."""
-    first_group = df[df["Fuel Type"] == "E"]
-    second_group = df[df["Fuel Type"].isin(["Z", "D", "X", "N"])]
-    if first_group.empty or second_group.empty:
-        return
-
     figure, axis = plt.subplots()
-    for group, color, marker, label in (
-        (first_group, "steelblue", "o", "Predict(1)"),
-        (second_group, "red", "s", "Predict(2)"),
+    for result, color, marker, label in (
+        (feature_results["E"], "steelblue", "o", "Predict(1)"),
+        (feature_results["non_E"], "red", "s", "Predict(2)"),
     ):
-        values = group[[feature]]
-        response = group[TARGET]
-        predicted = LinearRegression().fit(values, response).predict(values)
         axis.scatter(
-            predicted,
-            response - predicted,
+            result["y_pred"],
+            result["y"] - result["y_pred"],
             c=color,
             marker=marker,
             edgecolor="white",
@@ -153,6 +134,7 @@ def write_original_plots(
     output_dir: Path,
     multiple_result: dict,
     single_results: dict[str, dict],
+    fuel_type_results: dict[str, dict[str, dict]],
 ) -> list[Path]:
     """Write all defined histogram, scatter, heatmap, fitted-line, and residual plots.
 
@@ -282,14 +264,14 @@ def write_original_plots(
         if path.exists():
             created.append(path)
 
-        path = output_dir / f"fuel_type_fitted_line_{_filename(feature)}.png"
-        _fuel_type_regression_plot(df, feature, path)
-        if path.exists():
+        if feature in fuel_type_results:
+            path = output_dir / f"fuel_type_fitted_line_{_filename(feature)}.png"
+            _fuel_type_regression_plot(fuel_type_results[feature], feature, path)
             created.append(path)
 
-        path = output_dir / f"fuel_type_residuals_{_filename(feature)}.png"
-        _fuel_type_residual_plot(df, feature, path)
-        if path.exists():
+        if feature in fuel_type_results:
+            path = output_dir / f"fuel_type_residuals_{_filename(feature)}.png"
+            _fuel_type_residual_plot(fuel_type_results[feature], path)
             created.append(path)
 
     return created

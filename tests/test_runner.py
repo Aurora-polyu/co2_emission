@@ -47,3 +47,4 @@ def test_run_analysis_writes_metrics_file(tmp_path: Path):
 
     assert result.returncode == 0, result.stderr
     assert (output_path / "metrics.json").exists()
+    assert (output_path / "descriptive_statistics.csv").exists()
