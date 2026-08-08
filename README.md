@@ -3,5 +3,5 @@
 Place the user-provided dataset at `data/co2_emission.csv`. The dataset stays
 local and is excluded from version control.
 
-Install the dependencies with `python -m pip install -r requirements.txt` and
-run the current test baseline with `PYTHONPATH=src python -m pytest tests -v`.
+Install the dependencies with `python3 -m pip install -r requirements.txt` and
+run the current test baseline with `PYTHONPATH=src python3 -m pytest tests -v`.
