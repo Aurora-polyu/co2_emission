@@ -17,6 +17,7 @@ FEATURES = [
 TARGET = "CO2 Emissions(g/km)"
 TEST_SIZE = 0.3
 RANDOM_STATE = 0
+SINGLE_FEATURES = FEATURES[:5]
 
 
 def fit_original_ols(df: pd.DataFrame):
@@ -56,4 +57,4 @@ def fit_multiple_regression(df: pd.DataFrame) -> dict:
 def fit_single_feature_regressions(df: pd.DataFrame) -> dict[str, dict]:
     """Fit the original one-feature regressions with the original split."""
     y = df[TARGET]
-    return {feature: _fit_regression(df[[feature]], y) for feature in FEATURES}
+    return {feature: _fit_regression(df[[feature]], y) for feature in SINGLE_FEATURES}
