@@ -1,0 +1,329 @@
+\documentclass[conference,onecolumn]{IEEEtran}
+
+% One-column IEEE-inspired layout is used so that the composite scientific
+% figures remain readable. The sectioning, title block, equations, tables,
+% captions, and references follow IEEE conventions.
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{capt-of}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{report_figures/}}
+\interdisplaylinepenalty=2500
+\renewcommand{\arraystretch}{1.10}
+\hyphenation{fuel-con-sump-tion multi-col-lin-ear-i-ty re-pro-duc-i-bil-i-ty}
+
+% Use a conventional left-aligned hierarchy for the one-column article body.
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}%
+  {1.5ex plus 1.5ex minus 0.5ex}%
+  {0.7ex plus 1ex minus 0ex}%
+  {\normalfont\large\raggedright\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}%
+  {1.3ex plus 1ex minus 0.4ex}%
+  {0.5ex plus 0.5ex minus 0ex}%
+  {\normalfont\normalsize\raggedright\bfseries}}
+\makeatother
+
+% Keep the index terms in the abstract text block, but align them to the left.
+\renewenvironment{IEEEkeywords}
+  {\par\addvspace{0.5\baselineskip}\begin{quotation}\small\noindent
+   \textbf{\IEEEkeywordsname---}\ignorespaces}
+  {\end{quotation}\vspace{0.67ex}\par\normalsize}
+
+\hypersetup{
+  pdftitle={A Reproducible Linear-Regression Pipeline for Vehicle CO2 Emission Analysis},
+  pdfauthor={Shengyao Li},
+  pdfsubject={Vehicle CO2 emission analysis and reproducible scientific software},
+  pdfkeywords={CO2 emissions, linear regression, exploratory data analysis, residual analysis, reproducibility}
+}
+
+\title{\LARGE A Reproducible Linear-Regression Pipeline for Vehicle CO$_2$ Emission Analysis}
+
+\author{
+\IEEEauthorblockN{Shengyao Li}
+\IEEEauthorblockA{
+Department of Applied Physics\\
+The Hong Kong Polytechnic University\\
+Hong Kong SAR, China}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This study analyzes relationships between vehicle characteristics, fuel consumption, and carbon dioxide emissions using a dataset of 7,385 vehicle records. The workflow combines descriptive statistics, graphical exploration, Pearson correlation, multiple linear regression, five single-feature regressions, residual inspection, and fuel-type-stratified regression. The principal six-feature model was evaluated using a fixed 70/30 train--test split and achieved a held-out coefficient of determination of $R^2=0.8943$ with a mean squared error (MSE) of $359.04$. City and combined fuel consumption were the strongest individual predictors, each producing a held-out $R^2$ of approximately $0.838$. Structured bands in scatter and residual plots motivated a separate analysis of fuel type E and the non-E group consisting of Z, D, X, and N. These subgroup regressions showed strong within-group linear associations for fuel-consumption variables, although their in-sample metrics are not interpreted as held-out predictive performance. The complete analysis is implemented as a modular Python pipeline with schema validation, deterministic model configuration, machine-readable outputs, reproducible figures, and automated fidelity tests.
+\end{abstract}
+
+\begin{IEEEkeywords}
+CO$_2$ emissions, exploratory data analysis, fuel consumption, fuel type, linear regression, residual analysis, reproducible research.
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Vehicle-level CO$_2$ emissions are related to fuel use and vehicle configuration. Quantifying these relationships is useful for understanding which measured characteristics are most informative for emission prediction and for identifying structure that may be hidden by an aggregate model. This study examines a vehicle dataset containing manufacturer and model information, vehicle class, engine size, cylinder count, transmission, fuel type, fuel-consumption measurements, and CO$_2$ emissions.
+
+The investigation has three objectives. First, it characterizes the distributions and pairwise relationships of the principal numerical variables. Second, it compares a six-feature multiple linear regression with five single-feature models and uses residual analysis to identify additional structure. Third, it organizes the complete analysis as a reproducible software pipeline rather than a notebook-only workflow.
+
+The analytical sequence begins with descriptive analysis and visualization, proceeds through correlation and regression, and then uses residual inspection to motivate fuel-type stratification. This sequence is important because the fuel-type analysis was motivated by visible structure in the fitted relationships and residuals rather than introduced as an unrelated additional model.
+
+\section{Dataset and Exploratory Data Analysis}
+
+\subsection{Dataset and Variables}
+
+The dataset contains 7,385 observations and 12 source columns. The response variable is CO$_2$ emissions measured in grams per kilometre. Six numerical predictors are retained for exploratory analysis and the multiple-regression model:
+\begin{itemize}
+  \item engine size (L);
+  \item cylinders;
+  \item city fuel consumption (L/100 km);
+  \item highway fuel consumption (L/100 km);
+  \item combined fuel consumption (L/100 km); and
+  \item combined fuel economy (mpg).
+\end{itemize}
+All seven numerical variables used in the reported calculations contain 7,385 observations. Selected descriptive statistics are presented in Table~\ref{tab:descriptive}.
+
+\begin{table}[!t]
+\caption{Selected Descriptive Statistics}
+\label{tab:descriptive}
+\centering
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Variable & Mean & Minimum & Maximum \\
+\midrule
+CO$_2$ emissions (g/km) & 250.58 & 96.0 & 522.0 \\
+Engine size (L) & 3.16 & 0.9 & 8.4 \\
+Combined fuel use (L/100 km) & 10.98 & 4.1 & 26.1 \\
+Combined fuel economy (mpg) & 27.48 & 11.0 & 69.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Distribution and Pairwise Structure}
+
+The analysis uses descriptive statistics, ten-bin histograms, predictor-versus-emission scatter plots, and a Pearson correlation matrix. Figure~\ref{fig:distributions} shows that most observations are concentrated around common passenger-vehicle ranges, while very large engines, high cylinder counts, and high fuel-consumption values occur less frequently.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.96\linewidth]{fig01_predictor_distributions.png}
+\caption{Distributions of the six numerical predictors used in the exploratory analysis and multiple regression.}
+\label{fig:distributions}
+\end{figure}
+
+Figure~\ref{fig:keyrelationships} summarizes representative predictor--response relationships. Engine size has a positive but comparatively dispersed association with emissions. City and combined fuel consumption in L/100 km show stronger positive relationships. Combined mpg shows an inverse relationship because higher mpg corresponds to greater fuel efficiency.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.93\linewidth]{fig02_key_predictor_relationships.png}
+\caption{Representative predictor--CO$_2$ relationships. Engine size shows a weaker positive association, city and combined fuel consumption show stronger positive associations, and combined mpg shows an inverse relationship.}
+\label{fig:keyrelationships}
+\end{figure}
+
+The Pearson matrix in Fig.~\ref{fig:correlation} supports these observations. Approximate correlations with CO$_2$ emissions are 0.85 for engine size, 0.83 for cylinders, 0.92 for city consumption, 0.88 for highway consumption, 0.92 for combined consumption, and $-0.91$ for combined mpg. City, highway, and combined consumption are also strongly correlated with one another. This dependence indicates potential multicollinearity and limits isolated interpretation of the coefficients in the multiple-regression model.
+
+\begin{center}
+\includegraphics[width=0.56\linewidth]{fig03_correlation_heatmap.png}
+\captionof{figure}{Pearson correlation matrix for the six numerical predictors and vehicle CO$_2$ emissions.}
+\label{fig:correlation}
+\end{center}
+
+\section{Regression Methodology}
+
+\subsection{Multiple and Single-Feature Models}
+
+For observation $i$, the six-feature linear model is
+\begin{equation}
+\hat{y}_i = \beta_0 + \sum_{j=1}^{6}\beta_j x_{ij},
+\label{eq:linear_model}
+\end{equation}
+where $\hat{y}_i$ is the predicted CO$_2$ emission and $x_{ij}$ is predictor $j$. The principal model uses scikit-learn's linear-regression estimator. The data are divided into 70\% training observations and 30\% test observations using \texttt{random\_state = 0}, ensuring a deterministic split.
+
+Five single-feature models use the same split and evaluation procedure. They contain engine size, cylinders, city consumption, highway consumption, and combined consumption, respectively. Combined mpg remains part of the exploratory and six-feature analyses but is not included in the preserved set of five single-feature regressions.
+
+\subsection{Evaluation Metrics}
+
+For observed values $y_i$ and predictions $\hat{y}_i$, the coefficient of determination is
+\begin{equation}
+R^2 = 1-\frac{\sum_i(y_i-\hat{y}_i)^2}{\sum_i(y_i-\bar{y})^2},
+\label{eq:r2}
+\end{equation}
+and the mean squared error is
+\begin{equation}
+\mathrm{MSE}=\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2.
+\label{eq:mse}
+\end{equation}
+Higher $R^2$ and lower MSE indicate better predictive performance only when models use comparable data partitions and evaluation protocols.
+
+Residuals are defined as
+\begin{equation}
+e_i=y_i-\hat{y}_i.
+\label{eq:residual}
+\end{equation}
+Residual plots are used to inspect systematic structure, departures from a single homogeneous linear relationship, and possible differences between training and test observations.
+
+\subsection{Fuel-Type-Stratified Regression}
+
+The plotted relationships and residuals contain separated bands. To investigate this structure, the records are divided into fuel type E and a non-E group containing Z, D, X, and N. Separate one-feature regressions are fitted within each group for engine size, cylinders, highway consumption, city consumption, and combined consumption.
+
+These subgroup models are evaluated in-sample. Their $R^2$ and MSE values describe within-group linear fit and are not directly comparable with the held-out metrics of the principal and single-feature models.
+
+\subsection{Historical OLS Calculation}
+
+The preserved workflow also reproduces a statsmodels ordinary least-squares calculation. In the original implementation, \texttt{sm.add\_constant(x)} is called without assigning the returned matrix; the subsequent model is therefore fitted without an intercept. Its reported $R^2=0.9931$ and adjusted $R^2=0.9930$ are uncentered statistics. They are retained for methodological fidelity but are not treated as conventional held-out predictive results.
+
+\section{Reproducible Software Pipeline}
+
+The analysis is implemented as a modular Python package using pandas, Matplotlib, seaborn, scikit-learn, and statsmodels. The public implementation is available in the project repository.
+
+\subsection{Architecture}
+
+Table~\ref{tab:architecture} summarizes the principal components. Data loading, exploratory calculations, modelling, visualization, command-line execution, and verification are separated so that each component has one clear responsibility.
+
+\begin{table}[!t]
+\caption{Repository Components and Responsibilities}
+\label{tab:architecture}
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}lX@{}}
+\toprule
+Component & Responsibility \\
+\midrule
+src/co2\_analysis/data.py & Load the source CSV and enforce the required 12-column schema. \\
+src/co2\_analysis/exploratory.py & Reproduce descriptive statistics, numerical row selection, and Pearson correlation. \\
+src/co2\_analysis/models.py & Define predictors, deterministic splits, regression models, and evaluation metrics. \\
+src/co2\_analysis/plots.py & Generate the preserved histogram, scatter, fitted-line, heatmap, and residual-plot families. \\
+scripts/run\_analysis.py & Execute the complete pipeline and write numerical and graphical outputs. \\
+tests/ & Verify schema, model configuration, calculations, grouping, and output generation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The end-to-end data flow is
+\begin{equation}
+\text{CSV}\rightarrow\text{schema validation}\rightarrow\text{analysis}
+\rightarrow\text{metrics and figures}.
+\label{eq:pipeline}
+\end{equation}
+The command-line runner writes \texttt{outputs/metrics.json}, \texttt{outputs/descriptive\_statistics.csv}, and the complete figure set. Stable filenames and a fixed random seed make the outputs repeatable under the documented environment.
+
+\subsection{Verification and Output Provenance}
+
+The automated suite reports nine tests passed and zero failed. The tests cover the required dataset schema, the 70/30 split and fixed random state, the historical exploratory row selection, the five single-feature models, exact \texttt{DataFrame.describe()} behavior, fuel-type grouping, subgroup feature order, metric calculations, and required output generation.
+
+A complete run produces 40 figures and two structured numerical files, for 42 published analysis outputs in total. The paper displays seven curated composite figures, while the complete generated output set remains available as supplementary evidence in the repository.
+
+\section{Results and Discussion}
+
+\subsection{Multiple-Regression Performance}
+
+The six-feature model achieved the following held-out test performance:
+\begin{equation}
+R^2=0.8943, \qquad \mathrm{MSE}=359.04.
+\label{eq:main_results}
+\end{equation}
+Under the fixed split, the model explains approximately 89.4\% of the variance in the test-set emissions. It outperforms every individual predictor evaluated under the same train--test protocol.
+
+The residual plot in Fig.~\ref{fig:multiple_residuals} is not a completely random cloud around zero. Visible bands indicate that an aggregate linear model is combining observations with different underlying relationships.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.70\linewidth]{fig04_multiple_regression_residuals.png}
+\caption{Predicted values versus residuals for the six-feature regression, showing training and held-out test observations.}
+\label{fig:multiple_residuals}
+\end{figure}
+
+\subsection{Single-Feature Comparison}
+
+Table~\ref{tab:single} reports the held-out performance of the five single-feature models. Combined and city fuel consumption are the strongest individual predictors, with $R^2$ values close to 0.838. Engine size and cylinder count are weaker when used alone.
+
+\begin{table}[!t]
+\caption{Held-Out Single-Feature Regression Results}
+\label{tab:single}
+\centering
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Predictor & Test $R^2$ & Test MSE \\
+\midrule
+Engine size (L) & 0.7163 & 963.41 \\
+Cylinders & 0.6754 & 1102.33 \\
+City consumption (L/100 km) & 0.8377 & 551.17 \\
+Highway consumption (L/100 km) & 0.7827 & 738.02 \\
+Combined consumption (L/100 km) & \textbf{0.8379} & \textbf{550.56} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:single_comparison} contrasts engine size with combined fuel consumption. Combined consumption provides a stronger overall predictive relationship, but its fitted and residual plots expose a pronounced multi-band structure. Thus, a strong aggregate $R^2$ does not imply that all observations follow one homogeneous line.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.93\linewidth]{fig05_single_feature_comparison.png}
+\caption{Comparison of fitted relationships and residuals for engine size and combined fuel consumption. The combined-consumption model is stronger overall, but its residuals reveal separated bands.}
+\label{fig:single_comparison}
+\end{figure}
+
+\subsection{Fuel-Type Subgroup Results}
+
+Figure~\ref{fig:fuel_discovery} shows that fuel type separates the fuel-consumption relationships. The preserved analysis simplifies the original categories into E and non-E. In the figure notation, (1) denotes E and (2) denotes non-E (Z, D, X, and N).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.94\linewidth]{fig06_fuel_type_discovery.png}
+\caption{Fuel-type structure in the fuel-consumption relationships. The original categories are shown together with the E versus non-E grouping used for the subgroup regressions.}
+\label{fig:fuel_discovery}
+\end{figure}
+
+The in-sample subgroup metrics are listed in Table~\ref{tab:subgroup}. The fuel-consumption variables show strong within-group linear fits, while engine size and cylinders remain comparatively weak. Combined consumption provides the strongest within-group relationship, with $R^2=0.9815$ for E and $R^2=0.9905$ for non-E.
+
+\begin{table}[!t]
+\caption{Within-Group In-Sample Regression Results}
+\label{tab:subgroup}
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Predictor & E $R^2$ & E MSE & Non-E $R^2$ & Non-E MSE \\
+\midrule
+Engine size & 0.6992 & 665.32 & 0.7248 & 950.55 \\
+Cylinders & 0.6322 & 813.44 & 0.6924 & 1062.39 \\
+Highway consumption & 0.9434 & 125.23 & 0.9336 & 229.37 \\
+City consumption & 0.9645 & 78.49 & 0.9763 & 81.78 \\
+Combined consumption & \textbf{0.9815} & \textbf{40.84} & \textbf{0.9905} & \textbf{32.81} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:subgroup_results} displays the fitted relationships and residuals for highway, city, and combined consumption. The plots support the interpretation that fuel type accounts for important heterogeneity hidden by a single aggregate regression line. However, the subgroup values are descriptive in-sample fits and should not be presented as evidence that the subgroup models generalize better than the held-out six-feature model.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.96\linewidth]{fig07_fuel_type_subgroup_results.png}
+\caption{Fuel-type subgroup regressions for highway, city, and combined fuel consumption. The top row shows fitted relationships and the bottom row shows residuals.}
+\label{fig:subgroup_results}
+\end{figure}
+
+\subsection{Interpretation and Limitations}
+
+Three findings are supported consistently. First, direct fuel-consumption measurements are more informative individual predictors than engine size or cylinder count. Second, combining the six predictors improves held-out performance to $R^2=0.8943$. Third, residual inspection reveals fuel-type-dependent structure that is not represented adequately by one aggregate line.
+
+The conclusions are subject to several limitations. City, highway, and combined consumption are highly correlated, so individual multiple-regression coefficients cannot be interpreted as independent effects. The models are linear and may omit nonlinear relationships and interactions. The subgroup regressions use in-sample evaluation, whereas the principal and single-feature models use held-out evaluation. The analysis establishes associations and predictive relationships within the dataset, not causal effects. Finally, the residual figures motivate further investigation but do not formally establish normality, homoscedasticity, independence, or the absence of influential observations; Q--Q plots, Cook's distance, leverage analysis, and formal heteroscedasticity tests are outside the preserved workflow.
+
+\FloatBarrier
+\section{Conclusion}
+
+This study presents a complete and reproducible regression workflow for vehicle CO$_2$ emission analysis. Exploratory results show that fuel-consumption variables have stronger relationships with emissions than engine size or cylinder count, while combined mpg is inversely associated with emissions. The six-feature linear model achieves a held-out $R^2$ of 0.8943 and an MSE of 359.04. Residual inspection reveals structured bands that motivate fuel-type stratification, and the resulting E and non-E regressions show strong within-group associations for highway, city, and combined fuel consumption. These subgroup results are interpreted conservatively because they are evaluated in-sample.
+
+The software implementation complements the statistical analysis by separating data validation, exploratory calculations, model fitting, plotting, execution, and testing. Machine-readable metrics, reproducible figures, deterministic configuration, and automated checks make the analytical evidence easier to inspect and regenerate. Future work may add explicit fuel-type indicators and interactions, cross-validation, regularized or nonlinear models, multicollinearity diagnostics, and formal residual tests.
+
+\end{document}
