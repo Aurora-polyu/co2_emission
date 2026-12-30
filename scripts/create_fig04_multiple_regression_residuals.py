@@ -1,7 +1,7 @@
 """Publish the held-out residual diagnostic as report Figure 4.
 
 This presentation-only step uses the existing residual plot as its sole source;
-it does not rerun regression analysis or modify anything in ``outputs/``.
+it does not rerun regression analysis or modify anything in ``outputs/figures/``.
 """
 
 from pathlib import Path
@@ -10,8 +10,8 @@ from PIL import Image
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SOURCE_PATH = PROJECT_ROOT / "outputs" / "multiple_regression_residuals.png"
-OUTPUT_PATH = PROJECT_ROOT / "report_figures" / "fig04_multiple_regression_residuals.png"
+SOURCE_PATH = PROJECT_ROOT / "outputs" / "figures" / "multiple_regression_residuals.png"
+OUTPUT_PATH = PROJECT_ROOT / "paper" / "report_figures" / "fig04_multiple_regression_residuals.png"
 SCALE = 2.5
 
 

@@ -51,8 +51,9 @@ def main() -> None:
     multiple_result = fit_multiple_regression(dataset)
     single_results = fit_single_feature_regressions(dataset)
     fuel_type_results = fit_fuel_type_regressions(dataset)
+    figures_dir = args.output / "figures"
     figures = write_original_plots(
-        dataset, args.output, multiple_result, single_results, fuel_type_results
+        dataset, figures_dir, multiple_result, single_results, fuel_type_results
     )
     descriptive_statistics(dataset).to_csv(args.output / "descriptive_statistics.csv")
     metrics = _metrics(ols_result, multiple_result, single_results, fuel_type_results)
@@ -61,7 +62,7 @@ def main() -> None:
 
     print("Original model metrics")
     print(json.dumps(metrics, indent=2))
-    print(f"Wrote {len(figures)} figures to {args.output}")
+    print(f"Wrote {len(figures)} figures to {figures_dir}")
 
 
 if __name__ == "__main__":

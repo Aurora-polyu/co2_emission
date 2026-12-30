@@ -1,7 +1,7 @@
 """Compose four exploratory scatter plots into report Figure 2.
 
 This presentation-only script reads existing outputs without regenerating or
-modifying them, then writes the composite figure under ``report_figures/``.
+modifying them, then writes the composite figure under ``paper/report_figures/``.
 """
 
 from pathlib import Path
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_PATH = PROJECT_ROOT / "report_figures" / "fig02_key_predictor_relationships.png"
+OUTPUT_PATH = PROJECT_ROOT / "paper" / "report_figures" / "fig02_key_predictor_relationships.png"
 PANELS = (
     ("(a) Engine Size", "scatter_engine_size_l.png"),
     ("(b) City Fuel Consumption", "scatter_fuel_consumption_city_l_100_km.png"),
@@ -52,7 +52,7 @@ def _resized_panel(source_path: Path, panel_size: tuple[int, int]) -> Image.Imag
 
 
 def main() -> None:
-    source_dir = PROJECT_ROOT / "outputs"
+    source_dir = PROJECT_ROOT / "outputs" / "figures"
     source_paths = [(label, source_dir / filename) for label, filename in PANELS]
     missing = [str(path) for _, path in source_paths if not path.is_file()]
     if missing:

@@ -1,5 +1,7 @@
 data/*.csv
 co2_emission.csv
+.venv/
+.uv-cache/
 .ipynb_checkpoints/
 __pycache__/
 *.py[cod]

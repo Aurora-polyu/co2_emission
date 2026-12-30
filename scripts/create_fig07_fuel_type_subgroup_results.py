@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_PATH = PROJECT_ROOT / "report_figures" / "fig07_fuel_type_subgroup_results.png"
+OUTPUT_PATH = PROJECT_ROOT / "paper" / "report_figures" / "fig07_fuel_type_subgroup_results.png"
 PANELS = (
     ("(a) Highway — fitted relationships", "fuel_type_fitted_line_fuel_consumption_hwy_l_100_km.png"),
     ("(b) City — fitted relationships", "fuel_type_fitted_line_fuel_consumption_city_l_100_km.png"),
@@ -60,7 +60,7 @@ def _resized_panel(source_path: Path, panel_size: tuple[int, int]) -> Image.Imag
 
 
 def main() -> None:
-    source_dir = PROJECT_ROOT / "outputs"
+    source_dir = PROJECT_ROOT / "outputs" / "figures"
     source_paths = [(label, source_dir / filename) for label, filename in PANELS]
     missing = [str(path) for _, path in source_paths if not path.is_file()]
     if missing:

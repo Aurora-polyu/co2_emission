@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "A Reproducible Linear-Regression Pipeline for Vehicle CO2 Emission Analysis"
+message: "If you use this software or analytical workflow, please cite it as below."
+type: software
+authors:
+  - family-names: Li
+    given-names: Shengyao
+    affiliation: "Department of Applied Physics, The Hong Kong Polytechnic University"
+repository-code: "https://github.com/Aurora-polyu/co2_emission"
+license: MIT
+version: "1.0.0"
+date-released: "2026-08-09"
+keywords:
+  - co2-emissions
+  - linear-regression
+  - exploratory-data-analysis
+  - residual-analysis
+  - reproducible-research
+  - scikit-learn

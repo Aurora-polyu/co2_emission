@@ -1,7 +1,7 @@
 """Compose the six predictor histograms into report Figure 1.
 
-This is a presentation-only layer: it reads the existing PNGs in ``outputs/``
-without modifying them and writes the composite to ``report_figures/``.
+This is a presentation-only layer: it reads the existing PNGs in ``outputs/figures/``
+without modifying them and writes the composite to ``paper/report_figures/``.
 """
 
 from pathlib import Path
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_PATH = PROJECT_ROOT / "report_figures" / "fig01_predictor_distributions.png"
+OUTPUT_PATH = PROJECT_ROOT / "paper" / "report_figures" / "fig01_predictor_distributions.png"
 PANELS = (
     ("(a) Engine Size", "histogram_engine_size_l.png"),
     ("(b) Cylinders", "histogram_cylinders.png"),
@@ -40,7 +40,7 @@ def _label_font() -> ImageFont.FreeTypeFont:
 
 
 def main() -> None:
-    source_dir = PROJECT_ROOT / "outputs"
+    source_dir = PROJECT_ROOT / "outputs" / "figures"
     source_paths = [(label, source_dir / filename) for label, filename in PANELS]
     missing = [str(path) for _, path in source_paths if not path.is_file()]
     if missing:

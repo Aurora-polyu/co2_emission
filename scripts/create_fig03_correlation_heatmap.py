@@ -2,7 +2,7 @@
 
 This presentation-only step never regenerates the heatmap or changes the
 analysis output. It converts the fully opaque source PNG to RGB for consistent
-report embedding and writes it under ``report_figures/``.
+report embedding and writes it under ``paper/report_figures/``.
 """
 
 from pathlib import Path
@@ -11,8 +11,8 @@ from PIL import Image
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-SOURCE_PATH = PROJECT_ROOT / "outputs" / "correlation_heatmap.png"
-OUTPUT_PATH = PROJECT_ROOT / "report_figures" / "fig03_correlation_heatmap.png"
+SOURCE_PATH = PROJECT_ROOT / "outputs" / "figures" / "correlation_heatmap.png"
+OUTPUT_PATH = PROJECT_ROOT / "paper" / "report_figures" / "fig03_correlation_heatmap.png"
 
 
 def main() -> None:
